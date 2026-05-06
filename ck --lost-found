@@ -1,0 +1,137 @@
+[33mcommit 44befe2886dda025590f132f2f5e04484918613a[m
+Author: gabrielpalanca <johngabrielpalanca@gmail.com>
+Date:   Fri Mar 20 15:01:49 2026 +0800
+
+    alumni tab
+
+[1mdiff --git a/app/Http/Controllers/Admin/DashboardController.php b/app/Http/Controllers/Admin/DashboardController.php[m
+[1mindex ef1fcec..7b4c365 100644[m
+[1m--- a/app/Http/Controllers/Admin/DashboardController.php[m
+[1m+++ b/app/Http/Controllers/Admin/DashboardController.php[m
+[36m@@ -12,56 +12,69 @@[m [mclass DashboardController extends Controller[m
+ {[m
+     public function index()[m
+     {[m
+[31m-        // Total students[m
+[31m-        $totalStudents = Student::count();[m
+[32m+[m[32m        // ACTIVE STUDENTS only (Regular, Irregular, Probationary, For Dismissal)[m
+[32m+[m[32m        $activeStudents = Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal']);[m
+[32m+[m[41m        [m
+[32m+[m[32m        // Total active students[m
+[32m+[m[32m        $totalStudents = $activeStudents->count();[m
+ [m
+[31m-        // Number of distinct students evaluated today[m
+[32m+[m[32m        // Number of distinct active students evaluated today[m
+         $evaluatedToday = Evaluation::whereDate('created_at', today())[m
+[32m+[m[32m            ->whereHas('student', function ($query) {[m
+[32m+[m[32m                $query->whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal']);[m
+[32m+[m[32m            })[m
+             ->distinct('student_id')[m
+             ->count('student_id');[m
+ [m
+[31m-        // PASSERS: No academic issues[m
+[31m-        $totalPassers = Student::whereHas('latestEvaluation', function ($query) {[m
+[31m-            $query->where('overall_status', 'QUALIFIED_TO_PROCEED');[m
+[31m-        })->count();[m
+[31m-[m
+[31m-        // AT RISK: Has failing grades[m
+[31m-        $totalAtRisk = Student::whereHas('latestEvaluation', function ($query) {[m
+[31m-            $query->where('overall_status', 'NOT_QUALIFIED');[m
+[31m-        })->count();[m
+[31m-[m
+[31m-        // PROBATION: Almost for dismissal[m
+[31m-        $totalProbation = Student::whereHas('latestEvaluation', function ($query) {[m
+[31m-            $query->where('overall_status', 'ACADEMIC_PROBATION');[m
+[31m-        })->count();[m
+[31m-[m
+[31m-        // DISMISSAL: Totally failing[m
+[31m-        $totalDismissal = Student::whereHas('latestEvaluation', function ($query) {[m
+[31m-            $query->where('overall_status', 'FOR_DISMISSAL');[m
+[31m-        })->count();[m
+[31m-[m
+[31m-        // CONDITIONAL: Can proceed with conditions[m
+[31m-        $totalConditional = Student::whereHas('latestEvaluation', function ($query) {[m
+[31m-            $query->where('overall_status', 'CONDITIONAL_PROCEED');[m
+[31m-        })->count();[m
+[31m-[m
+[31m-        // ===== NEW: Graduated students =====[m
+[32m+[m[32m        // PASSERS: No academic issues (active students only)[m
+[32m+[m[32m        $totalPassers = Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal'])[m
+[32m+[m[32m            ->whereHas('latestEvaluation', function ($query) {[m
+[32m+[m[32m                $query->where('overall_status', 'QUALIFIED_TO_PROCEED');[m
+[32m+[m[32m            })->count();[m
+[32m+[m
+[32m+[m[32m        // AT RISK: Has failing grades (active students only)[m
+[32m+[m[32m        $totalAtRisk = Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal'])[m
+[32m+[m[32m            ->whereHas('latestEvaluation', function ($query) {[m
+[32m+[m[32m                $query->where('overall_status', 'NOT_QUALIFIED');[m
+[32m+[m[32m            })->count();[m
+[32m+[m
+[32m+[m[32m        // PROBATION: Almost for dismissal (active students only)[m
+[32m+[m[32m        $totalProbation = Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal'])[m
+[32m+[m[32m            ->whereHas('latestEvaluation', function ($query) {[m
+[32m+[m[32m                $query->where('overall_status', 'ACADEMIC_PROBATION');[m
+[32m+[m[32m            })->count();[m
+[32m+[m
+[32m+[m[32m        // DISMISSAL: Totally failing (active students only)[m
+[32m+[m[32m        $totalDismissal = Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal'])[m
+[32m+[m[32m            ->whereHas('latestEvaluation', function ($query) {[m
+[32m+[m[32m                $query->where('overall_status', 'FOR_DISMISSAL');[m
+[32m+[m[32m            })->count();[m
+[32m+[m
+[32m+[m[32m        // CONDITIONAL: Can proceed with conditions (active students only)[m
+[32m+[m[32m        $totalConditional = Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal'])[m
+[32m+[m[32m            ->whereHas('latestEvaluation', function ($query) {[m
+[32m+[m[32m                $query->where('overall_status', 'CONDITIONAL_PROCEED');[m
+[32m+[m[32m            })->count();[m
+[32m+[m
+[32m+[m[32m        // Graduated students (for alumni tab only, not included in active counts)[m
+         $totalGraduated = Student::where('academic_status', 'Graduated')->count();[m
+[31m-        // ===================================[m
+ [m
+[31m-        // Status breakdown for cards[m
+[32m+[m[32m        // Status breakdown for cards (active students only)[m
+         $statusCounts = [[m
+             'QUALIFIED_TO_PROCEED' => $totalPassers,[m
+             'CONDITIONAL_PROCEED'   => $totalConditional,[m
+             'NOT_QUALIFIED'         => $totalAtRisk,[m
+             'ACADEMIC_PROBATION'    => $totalProbation,[m
+             'FOR_DISMISSAL'         => $totalDismissal,[m
+[31m-            'GRADUATED'             => $totalGraduated,  // ADDED[m
+[31m-            'UNASSESSED'            => Student::whereDoesntHave('latestEvaluation')->count(),[m
+[32m+[m[32m            'GRADUATED'             => $totalGraduated,  // Keep for reference but not displayed[m
+[32m+[m[32m            'UNASSESSED'            => Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal'])[m
+[32m+[m[32m                                        ->whereDoesntHave('latestEvaluation')->count(),[m
+         ];[m
+ [m
+[31m-        // Average GPA[m
+[31m-        $averageGPA = Student::with('latestEvaluation')->get()[m
+[32m+[m[32m        // Average GPA (active students only)[m
+[32m+[m[32m        $averageGPA = Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal'])[m
+[32m+[m[32m            ->with('latestEvaluation')[m
+[32m+[m[32m            ->get()[m
+             ->map(function ($student) {[m
+                 return optional($student->latestEvaluation)->cumulative_gpa;[m
+             })[m
+[36m@@ -71,8 +84,10 @@[m [mpublic function index()[m
+         // Convert average percentage to numeric grade[m
+         $convertedGrade = $this->convertToNumericGrade($averageGPA);[m
+ [m
+[31m-        // Students for the table[m
+[31m-        $students = Student::with('latestEvaluation')->get();[m
+[32m+[m[32m        // Students for the table - ACTIVE STUDENTS ONLY[m
+[32m+[m[32m        $students = Student::whereIn('academic_status', ['Regular', 'Irregular', 'Probationary', 'For Dismissal'])[m
+[32m+[m[32m            ->with('latestEvaluation')[m
+[32m+[m[32m            ->get();[m
+ [m
+         // Current academic year[m
+         $currentAcademicYear = AcademicYear::where('is_current', true)->first();[m
+[36m@@ -88,7 +103,7 @@[m [mpublic function index()[m
+             'totalProbation',[m
+             'totalDismissal',[m
+             'totalConditional',[m
+[31m-            'totalGraduated',  // ADDED[m
+[32m+[m[32m            'totalGraduated',[m
+             'statusCounts',[m
+             'averageGPA',[m
+             'convertedGrade',[m
